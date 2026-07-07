@@ -7,9 +7,9 @@
 #![allow(clippy::too_many_arguments)]
 
 use multiversx_chain_vm_executor::VMHooksEarlyExit;
-use wasmer::{Function, FunctionEnv, FunctionEnvMut, Imports, Store, imports};
+use wasmer::{imports, Function, FunctionEnv, FunctionEnvMut, Imports, Store};
 
-use crate::we_vm_hooks::{VMHooksWrapper, convert_mem_length, convert_mem_ptr, with_vm_hooks};
+use crate::we_vm_hooks::{convert_mem_length, convert_mem_ptr, with_vm_hooks, VMHooksWrapper};
 
 #[rustfmt::skip]
 fn wasmer_import_get_gas_left(env: FunctionEnvMut<VMHooksWrapper>) -> Result<i64, VMHooksEarlyExit> {
@@ -1431,41 +1431,6 @@ fn wasmer_import_managed_get_last_error(env: FunctionEnvMut<VMHooksWrapper>, err
     with_vm_hooks(env, |vh| vh.managed_get_last_error(error_handle))
 }
 
-#[rustfmt::skip]
-fn wasmer_import_managed_verify_groth16(env: FunctionEnvMut<VMHooksWrapper>, curve_id: i32, proof_handle: i32, vk_handle: i32, pub_witness_handle: i32) -> Result<i32, VMHooksEarlyExit> {
-    with_vm_hooks(env, |vh| vh.managed_verify_groth16(curve_id, proof_handle, vk_handle, pub_witness_handle))
-}
-
-#[rustfmt::skip]
-fn wasmer_import_managed_verify_plonk(env: FunctionEnvMut<VMHooksWrapper>, curve_id: i32, proof_handle: i32, vk_handle: i32, pub_witness_handle: i32) -> Result<i32, VMHooksEarlyExit> {
-    with_vm_hooks(env, |vh| vh.managed_verify_plonk(curve_id, proof_handle, vk_handle, pub_witness_handle))
-}
-
-#[rustfmt::skip]
-fn wasmer_import_managed_add_ec(env: FunctionEnvMut<VMHooksWrapper>, curve_id: i32, group_id: i32, point1_handle: i32, point2_handle: i32, result_handle: i32) -> Result<i32, VMHooksEarlyExit> {
-    with_vm_hooks(env, |vh| vh.managed_add_ec(curve_id, group_id, point1_handle, point2_handle, result_handle))
-}
-
-#[rustfmt::skip]
-fn wasmer_import_managed_mul_ec(env: FunctionEnvMut<VMHooksWrapper>, curve_id: i32, group_id: i32, point_handle: i32, scalar_handle: i32, result_handle: i32) -> Result<i32, VMHooksEarlyExit> {
-    with_vm_hooks(env, |vh| vh.managed_mul_ec(curve_id, group_id, point_handle, scalar_handle, result_handle))
-}
-
-#[rustfmt::skip]
-fn wasmer_import_managed_multi_exp_ec(env: FunctionEnvMut<VMHooksWrapper>, curve_id: i32, group_id: i32, points_handle: i32, scalars_handle: i32, result_handle: i32) -> Result<i32, VMHooksEarlyExit> {
-    with_vm_hooks(env, |vh| vh.managed_multi_exp_ec(curve_id, group_id, points_handle, scalars_handle, result_handle))
-}
-
-#[rustfmt::skip]
-fn wasmer_import_managed_map_to_curve_ec(env: FunctionEnvMut<VMHooksWrapper>, curve_id: i32, group_id: i32, element_handle: i32, result_handle: i32) -> Result<i32, VMHooksEarlyExit> {
-    with_vm_hooks(env, |vh| vh.managed_map_to_curve_ec(curve_id, group_id, element_handle, result_handle))
-}
-
-#[rustfmt::skip]
-fn wasmer_import_managed_pairing_checks_ec(env: FunctionEnvMut<VMHooksWrapper>, curve_id: i32, points_g1_handle: i32, points_g2_handle: i32) -> Result<i32, VMHooksEarlyExit> {
-    with_vm_hooks(env, |vh| vh.managed_pairing_checks_ec(curve_id, points_g1_handle, points_g2_handle))
-}
-
 pub fn generate_import_object(store: &mut Store, vh_wrapper: VMHooksWrapper) -> Imports {
     let function_env = FunctionEnv::new(store, vh_wrapper);
 
@@ -1755,13 +1720,6 @@ pub fn generate_import_object(store: &mut Store, vh_wrapper: VMHooksWrapper) -> 
             "managedGetNumErrors" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_get_num_errors),
             "managedGetErrorWithIndex" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_get_error_with_index),
             "managedGetLastError" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_get_last_error),
-            "managedVerifyGroth16" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_verify_groth16),
-            "managedVerifyPlonk" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_verify_plonk),
-            "managedAddEC" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_add_ec),
-            "managedMulEC" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_mul_ec),
-            "managedMultiExpEC" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_multi_exp_ec),
-            "managedMapToCurveEC" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_map_to_curve_ec),
-            "managedPairingChecksEC" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_pairing_checks_ec),
 
         }
     }

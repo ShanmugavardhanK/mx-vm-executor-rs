@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - master
-      - NewArc
+      - MyDev
   pull_request:
 
 jobs:

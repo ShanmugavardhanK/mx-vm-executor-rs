@@ -4,7 +4,7 @@
 // !!!!!!!!!!!!!!!!!!!!!! AUTO-GENERATED FILE !!!!!!!!!!!!!!!!!!!!!!
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-use std::{cell::RefCell, ffi::c_void};
+use std::{ffi::c_void, sync::Mutex};
 
 use crate::{MemLength, MemPtr, VMHooks, VMHooksEarlyExit, VMHooksLegacy};
 
@@ -18,13 +18,13 @@ pub trait VMHooksSetEarlyExit: VMHooks {
 /// Will eventually be removed, once everything gets migrated.
 #[derive(Debug)]
 pub struct VMHooksLegacyAdapter<VH: VMHooksSetEarlyExit> {
-    inner_cell: RefCell<VH>,
+    inner_cell: Mutex<VH>,
 }
 
 impl<VH: VMHooksSetEarlyExit> VMHooksLegacyAdapter<VH> {
     pub fn new(inner: VH) -> Self {
         VMHooksLegacyAdapter {
-            inner_cell: RefCell::new(inner),
+            inner_cell: Mutex::new(inner),
         }
     }
 
@@ -33,7 +33,10 @@ impl<VH: VMHooksSetEarlyExit> VMHooksLegacyAdapter<VH> {
         R: Default,
         F: FnOnce(&mut dyn VMHooks) -> Result<R, VMHooksEarlyExit>,
     {
-        let mut vm_hooks = self.inner_cell.borrow_mut();
+        let mut vm_hooks = self
+            .inner_cell
+            .lock()
+            .expect("VMHooksLegacyAdapter mutex poisoned");
         let result = f(&mut *vm_hooks);
         result.unwrap_or_else(|early_exit| {
             vm_hooks.set_early_exit(early_exit);
@@ -1181,33 +1184,5 @@ impl<VH: VMHooksSetEarlyExit> VMHooksLegacy for VMHooksLegacyAdapter<VH> {
 
     fn managed_get_last_error(&self, error_handle: i32) {
         self.adapt_vm_hooks(|inner| VMHooks::managed_get_last_error(inner, error_handle))
-    }
-
-    fn managed_verify_groth16(&self, curve_id: i32, proof_handle: i32, vk_handle: i32, pub_witness_handle: i32) -> i32 {
-        self.adapt_vm_hooks(|inner| VMHooks::managed_verify_groth16(inner, curve_id, proof_handle, vk_handle, pub_witness_handle))
-    }
-
-    fn managed_verify_plonk(&self, curve_id: i32, proof_handle: i32, vk_handle: i32, pub_witness_handle: i32) -> i32 {
-        self.adapt_vm_hooks(|inner| VMHooks::managed_verify_plonk(inner, curve_id, proof_handle, vk_handle, pub_witness_handle))
-    }
-
-    fn managed_add_ec(&self, curve_id: i32, group_id: i32, point1_handle: i32, point2_handle: i32, result_handle: i32) -> i32 {
-        self.adapt_vm_hooks(|inner| VMHooks::managed_add_ec(inner, curve_id, group_id, point1_handle, point2_handle, result_handle))
-    }
-
-    fn managed_mul_ec(&self, curve_id: i32, group_id: i32, point_handle: i32, scalar_handle: i32, result_handle: i32) -> i32 {
-        self.adapt_vm_hooks(|inner| VMHooks::managed_mul_ec(inner, curve_id, group_id, point_handle, scalar_handle, result_handle))
-    }
-
-    fn managed_multi_exp_ec(&self, curve_id: i32, group_id: i32, points_handle: i32, scalars_handle: i32, result_handle: i32) -> i32 {
-        self.adapt_vm_hooks(|inner| VMHooks::managed_multi_exp_ec(inner, curve_id, group_id, points_handle, scalars_handle, result_handle))
-    }
-
-    fn managed_map_to_curve_ec(&self, curve_id: i32, group_id: i32, element_handle: i32, result_handle: i32) -> i32 {
-        self.adapt_vm_hooks(|inner| VMHooks::managed_map_to_curve_ec(inner, curve_id, group_id, element_handle, result_handle))
-    }
-
-    fn managed_pairing_checks_ec(&self, curve_id: i32, points_g1_handle: i32, points_g2_handle: i32) -> i32 {
-        self.adapt_vm_hooks(|inner| VMHooks::managed_pairing_checks_ec(inner, curve_id, points_g1_handle, points_g2_handle))
     }
 }
